@@ -28,13 +28,17 @@
   let scriptsDone = 0;
   let otherDone = 0;
   let shown = 0;
+  let displayed = 0;
   let target = 0;
   let startValue = 0;
   let startTime = 0;
   let frame = 0;
   let progress;
+  let progressObserver;
+  let visibleTailSteps = 1;
 
   function finish(loader) {
+    progressObserver?.disconnect();
     try { sessionStorage.setItem(visitKey, '1'); } catch {}
 
     const spiral = loader?.querySelector('.page-loader__spiral path');
@@ -50,15 +54,37 @@
     document.dispatchEvent(new Event('page-loader:complete'));
   }
 
+  function updateTrailFade() {
+    progress.style.setProperty('--progress-fade-steps', Math.max(1, Math.min(displayed, visibleTailSteps)));
+  }
+
+  function renderProgress(percent) {
+    const rows = document.createDocumentFragment();
+    for (let value = percent; value > displayed; value--) {
+      const row = document.createElement('span');
+      row.className = 'page-loader__value';
+      row.style.setProperty('--value', value);
+      for (const character of `${String(value).padStart(3, '0')}%`) {
+        const cell = document.createElement('span');
+        cell.textContent = character;
+        row.append(cell);
+      }
+      rows.append(row);
+    }
+    progress.firstElementChild.prepend(rows);
+    displayed = percent;
+    progress.style.setProperty('--progress-value', percent);
+    progress.setAttribute('aria-valuenow', percent);
+    updateTrailFade();
+  }
+
   function animate(time) {
     frame = 0;
-    const elapsed = Math.min(1, Math.max(0, (time - startTime) / 350));
-    shown = startValue + (target - startValue) * (1 - (1 - elapsed) ** 3);
+    const elapsed = Math.min(1, Math.max(0, (time - startTime) / 550));
+    const eased = elapsed < 0.5 ? 2 * elapsed ** 2 : 1 - 2 * (1 - elapsed) ** 2;
+    shown = startValue + (target - startValue) * eased;
     const percent = elapsed === 1 ? target : Math.min(99, Math.floor(shown));
-    if (progress && progress.getAttribute('aria-valuenow') !== String(percent)) {
-      progress.textContent = `${percent}%`;
-      progress.setAttribute('aria-valuenow', percent);
-    }
+    if (progress && percent > displayed) renderProgress(percent);
     if (elapsed < 1) {
       frame = requestAnimationFrame(animate);
     } else if (target === 100) {
@@ -67,8 +93,19 @@
   }
 
   function updateProgress() {
-    progress ??= document.querySelector('.page-loader__progress');
-    if (!progress && document.readyState === 'loading') return;
+    if (!progress) {
+      progress = document.querySelector('.page-loader__progress');
+      if (!progress && document.readyState === 'loading') return;
+      if (progress) {
+        progressObserver = new ResizeObserver(() => {
+          const rowHeight = progress.querySelector('.page-loader__value').offsetHeight;
+          if (!rowHeight) return;
+          visibleTailSteps = Math.ceil((progress.clientHeight - rowHeight) / (2 * rowHeight));
+          updateTrailFade();
+        });
+        progressObserver.observe(progress);
+      }
+    }
 
     const total = document.querySelectorAll(scriptSelector).length + otherTasks;
     const next = total ? Math.floor((scriptsDone + otherDone) / total * 100) : 100;
