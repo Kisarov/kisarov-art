@@ -36,7 +36,7 @@
     shapeRadius = Math.max(shapeRadius, Math.hypot(vertices[i], vertices[i + 1], vertices[i + 2]));
   }
 
-  function createShape(triangles) {
+  function createShape(triangles, sampleInset = () => EDGE_BAND * Math.random() ** 2) {
     const mesh = new Float32Array(triangles.length * 9);
     const faces = new Uint16Array(triangles.length * 3);
     const points = new Float32Array(COUNT * 3);
@@ -83,7 +83,7 @@
       while (location > bands[bandIndex].end) bandIndex++;
       const { from, to, inside, direction } = bands[bandIndex];
       const along = Math.random();
-      const inset = EDGE_BAND * Math.random() ** 2;
+      const inset = sampleInset();
       for (let axis = 0; axis < 3; axis++) {
         const edge = from[axis] + (to[axis] - from[axis]) * along;
         points[i * 3 + axis] = (edge + (inside[axis] - edge) * inset) * scale;
@@ -93,27 +93,98 @@
     return { positions: points, normals: directions, vertices: mesh, indices: faces };
   }
 
-  function crossTriangles() {
+  function crossFaces() {
     const cells = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-    const triangles = [];
+    const faces = [];
     for (const cell of cells) {
       for (let axis = 0; axis < 3; axis++) {
         for (const side of [-1, 1]) {
           const neighbor = cell.slice();
           neighbor[axis] += side;
           if (cells.some(other => other.every((value, coordinate) => value === neighbor[coordinate]))) continue;
-          const [a, b, c, d] = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
+          const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => {
             const point = cell.slice();
             point[axis] += side * 0.5;
             point[(axis + 1) % 3] += u * 0.5;
             point[(axis + 2) % 3] += v * 0.5;
             return point;
           });
-          triangles.push([a, b, c], [a, c, d]);
+          faces.push(side > 0 ? corners : corners.reverse());
         }
       }
     }
-    return triangles;
+    return faces;
+  }
+
+  function createRoundedCross() {
+    const faces = crossFaces();
+    const scale = 0.85 * shapeRadius / Math.hypot(1.5, 0.5, 0.5);
+    const radius = 0.2;
+    const joint = 0.28;
+    const { positions, normals } = createShape(
+      faces.flatMap(([a, b, c, d]) => [[a, b, c], [a, c, d]]),
+      () => 0.24 * Math.random()
+    );
+
+    function barInfluence(x, y, z) {
+      const outside = Math.sqrt(Math.max(x, 0) ** 2 + Math.max(y, 0) ** 2 + Math.max(z, 0) ** 2);
+      const distance = outside + Math.min(Math.max(x, y, z), 0) - radius;
+      return Math.max(0, 1 - distance / joint) ** 2;
+    }
+
+    // Rounded bars blend where the arms meet, including the recessed corners.
+    function surface(x, y, z) {
+      x = Math.abs(x) - 0.5 + radius;
+      y = Math.abs(y) - 0.5 + radius;
+      z = Math.abs(z) - 0.5 + radius;
+      return barInfluence(x - 1, y, z) + barInfluence(x, y - 1, z) + barInfluence(x, y, z - 1) - 1;
+    }
+
+    // Each ray from the center crosses the surface once.
+    function project(x, y, z) {
+      let inside = 0.75;
+      let outside = 1.25;
+      for (let step = 0; step < 12; step++) {
+        const t = (inside + outside) * 0.5;
+        if (surface(x * t, y * t, z * t) > 0) inside = t;
+        else outside = t;
+      }
+      const t = (inside + outside) * 0.5;
+      return [x * t, y * t, z * t];
+    }
+
+    for (let i = 0; i < positions.length; i += 3) {
+      const [x, y, z] = project(positions[i] / scale, positions[i + 1] / scale, positions[i + 2] / scale);
+      positions.set([x * scale, y * scale, z * scale], i);
+      const delta = 0.001;
+      const nx = surface(x - delta, y, z) - surface(x + delta, y, z);
+      const ny = surface(x, y - delta, z) - surface(x, y + delta, z);
+      const nz = surface(x, y, z - delta) - surface(x, y, z + delta);
+      const length = Math.hypot(nx, ny, nz);
+      normals.set([nx / length, ny / length, nz / length], i);
+    }
+
+    // Concentrate the depth mesh near the curves and leave the flat centers coarse.
+    const grid = [0, 0.2, 0.8, 1];
+    const mesh = new Float32Array(faces.length * grid.length ** 2 * 3);
+    const indices = new Uint16Array(faces.length * (grid.length - 1) ** 2 * 6);
+    let vertex = 0;
+    let index = 0;
+    for (const [a, b, , d] of faces) {
+      for (const v of grid) {
+        for (const u of grid) {
+          const point = a.map((value, axis) => value + u * (b[axis] - value) + v * (d[axis] - value));
+          mesh.set(project(...point).map(value => value * scale), vertex * 3);
+          if (u < 1 && v < 1) {
+            const below = vertex + grid.length;
+            indices.set([vertex, vertex + 1, below + 1, vertex, below + 1, below], index);
+            index += 6;
+          }
+          vertex++;
+        }
+      }
+    }
+    return { positions, normals, vertices: mesh, indices };
   }
 
   function icosahedronTriangles() {
@@ -137,7 +208,7 @@
     return triangles;
   }
 
-  const shapes = [{ positions, normals, vertices, indices }, createShape(crossTriangles()), createShape(icosahedronTriangles())];
+  const shapes = [{ positions, normals, vertices, indices }, createRoundedCross(), createShape(icosahedronTriangles())];
 
   // Local coordinates inside one of four overlapping clouds, plus a motion delay.
   const scatterSamples = new Float32Array(COUNT * 3);
