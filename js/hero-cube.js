@@ -836,6 +836,12 @@
     prepareScatter() {
       if (this.projectedDirty) this.project();
       this.velocity.fill(0);
+      // Vary the reach around the orbit so the burst doesn't form an even ring.
+      const sectorReach = Array.from({ length: 10 }, () => 0.5 + Math.random() * 0.42);
+      const peak = Math.floor(Math.random() * sectorReach.length);
+      sectorReach[peak] = 1;
+      sectorReach[(peak + 3 + Math.floor(Math.random() * 5)) % sectorReach.length] = 1;
+
       for (let i = 0; i < COUNT; i++) {
         const index = i * 2;
         const x = (this.projected[index] + this.offsets[index] - this.width / 2) / this.scale;
@@ -845,7 +851,13 @@
         const dx = Math.cos(angle);
         const dy = Math.sin(angle);
         const orbit = (AURA_RADIUS + AURA_RADIUS_RANGE) / Math.hypot(dx, dy / AURA_ASPECT);
-        const targetRadius = startRadius + (0.35 + Math.random() * 0.65) * Math.max(0.05, orbit - startRadius);
+        const sector = (1 + angle / (2 * Math.PI)) * sectorReach.length;
+        const left = Math.floor(sector);
+        const blend = sector - left;
+        const reach = sectorReach[left % sectorReach.length] * (1 - blend) +
+          sectorReach[(left + 1) % sectorReach.length] * blend;
+        const limit = orbit * Math.min(1, reach + (Math.random() - 0.5) * 0.28);
+        const targetRadius = startRadius + (0.08 + Math.random() * 0.92) * Math.max(0.05, limit - startRadius);
         const path = i * 4;
         this.scatterPaths[path] = x;
         this.scatterPaths[path + 1] = y;
