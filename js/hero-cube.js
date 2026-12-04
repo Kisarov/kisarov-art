@@ -30,6 +30,7 @@
   const AURA_ASPECT = 0.83;
   const HOLD_TIME = 5;
   const INITIAL_CLOUD_SCALE = 1.5;
+  const SCATTER_DISTANCE_SCALE = 1.8;
   const SCATTER_TIME = 0.65;
   const SCATTER_DELAY_RATIO = 0.35;
   const ASSEMBLY_TIME = 1.8;
@@ -857,7 +858,8 @@
         const reach = sectorReach[left % sectorReach.length] * (1 - blend) +
           sectorReach[(left + 1) % sectorReach.length] * blend;
         const limit = orbit * Math.min(1, reach + (Math.random() - 0.5) * 0.28);
-        const targetRadius = startRadius + (0.08 + Math.random() * 0.92) * Math.max(0.05, limit - startRadius);
+        const travel = (0.08 + Math.random() * 0.92) * Math.max(0.05, limit - startRadius);
+        const targetRadius = startRadius + travel * SCATTER_DISTANCE_SCALE;
         const path = i * 4;
         this.scatterPaths[path] = x;
         this.scatterPaths[path + 1] = y;
