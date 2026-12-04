@@ -25,6 +25,7 @@
   const geometryPath = document.currentScript.dataset.heroGeometry;
   const loadGeometry = geometryPath && !matchMedia('(max-width: 768px)').matches;
   const otherTasks = Number(Boolean(fontStylesheet)) + Number(Boolean(loadGeometry));
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let scriptsDone = 0;
   let otherDone = 0;
   let shown = 0;
@@ -32,6 +33,7 @@
   let target = 0;
   let startValue = 0;
   let startTime = 0;
+  let stamp;
   let frame = 0;
   let progress;
   let progressObserver;
@@ -42,7 +44,7 @@
     try { sessionStorage.setItem(visitKey, '1'); } catch {}
 
     const spiral = loader?.querySelector('.page-loader__spiral path');
-    if (spiral?.getAnimations && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (spiral?.getAnimations && !reducedMotion.matches) {
       loader.classList.add('page-loader--revealing');
       Promise.allSettled(spiral.getAnimations().map(animation => animation.finished))
         .then(() => loader.remove());
@@ -76,6 +78,8 @@
     progress.style.setProperty('--progress-value', percent);
     progress.setAttribute('aria-valuenow', percent);
     updateTrailFade();
+    stamp = progress.firstElementChild.firstElementChild.getAnimations?.()
+      .find(animation => animation.animationName === 'page-loader-stamp');
   }
 
   function animate(time) {
@@ -84,11 +88,15 @@
     const eased = elapsed < 0.5 ? 2 * elapsed ** 2 : 1 - 2 * (1 - elapsed) ** 2;
     shown = startValue + (target - startValue) * eased;
     const percent = elapsed === 1 ? target : Math.min(99, Math.floor(shown));
-    if (progress && percent > displayed) renderProgress(percent);
-    if (elapsed < 1) {
+    const stamping = !reducedMotion.matches && stamp?.playState === 'running';
+    if (progress && percent > displayed && !stamping) renderProgress(percent);
+    if (elapsed < 1 || (progress && percent > displayed)) {
       frame = requestAnimationFrame(animate);
     } else if (target === 100) {
-      setTimeout(() => finish(progress?.parentElement), 150);
+      const finalStamp = !reducedMotion.matches && stamp;
+      Promise.allSettled(finalStamp ? [finalStamp.finished] : []).then(() => {
+        setTimeout(() => finish(progress?.parentElement), finalStamp ? 40 : 150);
+      });
     }
   }
 
