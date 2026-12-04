@@ -25,9 +25,13 @@
   let pointColor = readPaletteColor('--color-cube-particles');
   const staticPreview = new URLSearchParams(location.search).has('static');
   const AURA_COUNT = 220;
+  const AURA_RADIUS = 1.55;
+  const AURA_RADIUS_RANGE = 0.6;
+  const AURA_ASPECT = 0.83;
   const HOLD_TIME = 5;
-  const SCATTER_SCALE = 1.5;
+  const INITIAL_CLOUD_SCALE = 1.5;
   const SCATTER_TIME = 0.65;
+  const SCATTER_DELAY_RATIO = 0.35;
   const ASSEMBLY_TIME = 1.8;
   const EDGE_BAND = 0.16;
 
@@ -210,15 +214,7 @@
 
   const shapes = [{ positions, normals, vertices, indices }, createRoundedCross(), createShape(icosahedronTriangles())];
 
-  // Local coordinates inside one of four overlapping clouds, plus a motion delay.
-  const scatterSamples = new Float32Array(COUNT * 3);
-  for (let i = 0; i < scatterSamples.length; i += 3) {
-    const angle = Math.random() * 2 * Math.PI;
-    const radius = Math.sqrt(1 - Math.cbrt(Math.random()));
-    scatterSamples[i] = Math.cos(angle) * radius;
-    scatterSamples[i + 1] = Math.sin(angle) * radius;
-    scatterSamples[i + 2] = Math.random() * 0.22;
-  }
+  const scatterDelays = Float32Array.from({ length: COUNT }, () => Math.random() * 0.22);
 
   class GLRenderer {
     constructor(canvas) {
@@ -237,8 +233,8 @@
         layout(location=0) in vec3 position;
         layout(location=1) in vec3 normal;
         layout(location=2) in vec2 offset;
-        layout(location=3) in vec3 scatterSample;
-        uniform vec4 cloud[4];
+        layout(location=3) in vec4 scatterPath;
+        layout(location=4) in float scatterDelay;
         uniform float progress;
         uniform int phase; // 0 = holding, 1 = scattering, 2 = assembling
         ${transform}
@@ -259,15 +255,16 @@
           float depth = texture(surfaceDepth, rest.xy * 0.5 + 0.5).r;
           visible = mix(step(rest.z * 0.5 + 0.5, depth + 0.006), 1.0, spread);
           gl_Position = rest;
-          if (phase != 2) gl_Position.xy += offset * pixelScale;
-          if (phase != 0) {
-            vec4 lobe = cloud[gl_VertexID % 4];
-            mat2 axes = mat2(lobe.zw, vec2(-lobe.w, lobe.z) * 0.72);
-            vec2 target = (lobe.xy + axes * scatterSample.xy) * scale;
-            float t = clamp((progress - scatterSample.z) / (1.0 - scatterSample.z), 0.0, 1.0);
-            float back = 1.0 - t;
-            float amount = phase == 1 ? t * t : back * back * back;
-            gl_Position.xy = mix(gl_Position.xy, target, amount);
+          if (phase == 0) {
+            gl_Position.xy += offset * pixelScale;
+          } else {
+            float delay = phase == 1 ? scatterDelay * ${SCATTER_DELAY_RATIO} : scatterDelay;
+            float back = 1.0 - clamp((progress - delay) / (1.0 - delay), 0.0, 1.0);
+            float remaining = back * back * back;
+            vec2 target = scatterPath.zw * scale;
+            gl_Position.xy = phase == 1
+              ? mix(target, scatterPath.xy * scale, remaining)
+              : mix(rest.xy, target, remaining);
           }
           float light = max(dot(rotation * normal, normalize(vec3(-0.45, 0.75, 0.6))), 0.0);
           gl_PointSize = pointSize * (1.3 + 1.3 * (1.0 - light));
@@ -286,9 +283,12 @@
       this.offsetBuffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, this.offsetBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, COUNT * 2 * Float32Array.BYTES_PER_ELEMENT, gl.DYNAMIC_DRAW);
-      const scatterBuffer = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, scatterBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, scatterSamples, gl.STATIC_DRAW);
+      this.scatterBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.scatterBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, COUNT * 4 * Float32Array.BYTES_PER_ELEMENT, gl.DYNAMIC_DRAW);
+      const delayBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, delayBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, scatterDelays, gl.STATIC_DRAW);
       this.shapeArrays = shapes.map(shape => {
         const mesh = gl.createVertexArray();
         gl.bindVertexArray(mesh);
@@ -303,9 +303,12 @@
         gl.bindBuffer(gl.ARRAY_BUFFER, this.offsetBuffer);
         gl.enableVertexAttribArray(2);
         gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
-        gl.bindBuffer(gl.ARRAY_BUFFER, scatterBuffer);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.scatterBuffer);
         gl.enableVertexAttribArray(3);
-        gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0);
+        gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, delayBuffer);
+        gl.enableVertexAttribArray(4);
+        gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
         return { mesh, points };
       });
       this.auraData = new Float32Array(AURA_COUNT * 3);
@@ -324,9 +327,9 @@
       gl.uniform4fv(this.uniform(this.pointProgram, 'pointColor'), pointColor.rgba);
     }
 
-    setCloud(cloud) {
-      this.gl.useProgram(this.pointProgram);
-      this.gl.uniform4fv(this.uniform(this.pointProgram, 'cloud[0]'), cloud);
+    setScatterPaths(paths) {
+      this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.scatterBuffer);
+      this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, paths);
     }
 
     program(vertexSource, fragmentSource) {
@@ -525,7 +528,7 @@
       this.spread = 0;
       this.matrix = new Float32Array(9);
       this.offsets = new Float32Array(COUNT * 2);
-      this.cloud = new Float32Array(16);
+      this.scatterPaths = new Float32Array(COUNT * 4);
       this.velocity = new Float32Array(COUNT * 2);
       this.projected = new Float32Array(COUNT * 2);
       this.depth = new Float32Array(COUNT);
@@ -538,7 +541,7 @@
       this.aura = Array.from({ length: AURA_COUNT }, () => ({
         phase: Math.random() * Math.PI * 2,
         drift: Math.random() * Math.PI * 2,
-        radius: 1.55 + Math.random() * 0.6,
+        radius: AURA_RADIUS + Math.random() * AURA_RADIUS_RANGE,
         speed: (0.07 + Math.random() * 0.2) * (Math.random() < 0.5 ? -1 : 1),
         size: 1.3 + Math.random() * 0.5,
         baseX: 0, baseY: 0,
@@ -637,11 +640,11 @@
       this.canvas.height = Math.round(this.height * this.dpr);
       this.renderer.resize(this);
       this.modelDirty = this.projectedDirty = true;
-      this.updateMatrix();
+      if (this.formation !== 'scattering') this.updateMatrix();
       if (!previousScale) {
         if (!staticPreview && !this.motion.matches) {
           this.formation = 'assembling';
-          this.prepareScatter();
+          this.prepareInitialCloud();
         }
       } else {
         for (let i = 0; i < this.offsets.length; i++) {
@@ -739,7 +742,7 @@
         const angle = point.phase + this.auraTime * point.speed;
         const radius = point.radius + 0.13 * Math.sin(this.auraTime * 0.81 + point.drift) + 0.07 * Math.sin(this.auraTime * 1.37 + point.phase);
         point.baseX = this.width / 2 + (Math.cos(angle) * radius + 0.1 * Math.sin(this.auraTime * 0.73 + point.drift)) * this.scale;
-        point.baseY = this.height / 2 + (Math.sin(angle) * radius * 0.83 + 0.12 * Math.sin(this.auraTime * 0.93 + point.phase)) * this.scale;
+        point.baseY = this.height / 2 + (Math.sin(angle) * radius * AURA_ASPECT + 0.12 * Math.sin(this.auraTime * 0.93 + point.phase)) * this.scale;
       }
     }
 
@@ -807,48 +810,71 @@
       }
     }
 
-    prepareScatter() {
+    prepareInitialCloud() {
       const rotation = Math.random() * 2 * Math.PI;
-      for (let i = 0; i < 4; i++) {
-        const angle = rotation + (i + Math.random() * 0.65) * Math.PI / 2;
-        const distance = (0.35 + Math.random() * 0.45) * SCATTER_SCALE;
+      for (let lobe = 0; lobe < 4; lobe++) {
+        const angle = rotation + (lobe + Math.random() * 0.65) * Math.PI / 2;
+        const distance = (0.35 + Math.random() * 0.45) * INITIAL_CLOUD_SCALE;
         const tilt = angle + Math.random() - 0.5;
-        const radius = (1.2 + Math.random() * 0.38) * SCATTER_SCALE;
-        this.cloud.set([Math.cos(angle) * distance, Math.sin(angle) * distance,
-          Math.cos(tilt) * radius, Math.sin(tilt) * radius], i * 4);
+        const radius = (1.2 + Math.random() * 0.38) * INITIAL_CLOUD_SCALE;
+        const x = Math.cos(angle) * distance;
+        const y = Math.sin(angle) * distance;
+        const a = Math.cos(tilt) * radius;
+        const b = Math.sin(tilt) * radius;
+        for (let i = lobe; i < COUNT; i += 4) {
+          const sample = Math.random() * 2 * Math.PI;
+          const r = Math.sqrt(1 - Math.cbrt(Math.random()));
+          const u = Math.cos(sample) * r;
+          const v = Math.sin(sample) * r * 0.72;
+          this.scatterPaths[i * 4 + 2] = x + a * u - b * v;
+          this.scatterPaths[i * 4 + 3] = y + b * u + a * v;
+        }
       }
+      this.renderer.setScatterPaths?.(this.scatterPaths);
+    }
+
+    prepareScatter() {
+      if (this.projectedDirty) this.project();
       this.velocity.fill(0);
-      if (this.renderer.gl) {
-        this.renderer.setCloud(this.cloud);
-        return;
-      }
-      this.scatterStart ??= new Float32Array(this.offsets.length);
-      this.scatterPoints ??= new Float32Array(this.offsets.length);
       for (let i = 0; i < COUNT; i++) {
-        const lobe = (i % 4) * 4;
-        const x = scatterSamples[i * 3], y = scatterSamples[i * 3 + 1] * 0.72;
-        const a = this.cloud[lobe + 2], b = this.cloud[lobe + 3];
-        this.scatterPoints[i * 2] = this.cloud[lobe] + a * x - b * y;
-        this.scatterPoints[i * 2 + 1] = this.cloud[lobe + 1] + b * x + a * y;
-        this.scatterStart[i * 2] = this.offsets[i * 2] / this.scale;
-        this.scatterStart[i * 2 + 1] = this.offsets[i * 2 + 1] / this.scale;
+        const index = i * 2;
+        const x = (this.projected[index] + this.offsets[index] - this.width / 2) / this.scale;
+        const y = (this.height / 2 - this.projected[index + 1] - this.offsets[index + 1]) / this.scale;
+        const startRadius = Math.hypot(x, y);
+        const angle = startRadius > 0 ? Math.atan2(y, x) : Math.random() * 2 * Math.PI;
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        const orbit = (AURA_RADIUS + AURA_RADIUS_RANGE) / Math.hypot(dx, dy / AURA_ASPECT);
+        const targetRadius = startRadius + (0.35 + Math.random() * 0.65) * Math.max(0.05, orbit - startRadius);
+        const path = i * 4;
+        this.scatterPaths[path] = x;
+        this.scatterPaths[path + 1] = y;
+        this.scatterPaths[path + 2] = dx * targetRadius;
+        this.scatterPaths[path + 3] = dy * targetRadius;
       }
+      this.renderer.setScatterPaths?.(this.scatterPaths);
     }
 
     placeParticles() {
       const scattering = this.formation === 'scattering';
       const progress = this.formationProgress;
-      this.spread = scattering ? progress ** 2 : (1 - progress) ** 3;
+      this.spread = scattering ? 1 - (1 - progress) ** 3 : (1 - progress) ** 3;
       if (this.renderer.gl) return;
       if (this.projectedDirty) this.project();
       for (let i = 0; i < COUNT; i++) {
         const index = i * 2;
-        const delay = scatterSamples[i * 3 + 2];
-        const time = Math.max(0, (progress - delay) / (1 - delay));
-        const spread = scattering ? time ** 2 : (1 - time) ** 3;
-        const startWeight = scattering ? (1 - spread) * this.scale : 0;
-        this.offsets[index] = (this.width / 2 + this.scatterPoints[index] * this.scale - this.projected[index]) * spread + this.scatterStart[index] * startWeight;
-        this.offsets[index + 1] = (this.height / 2 - this.scatterPoints[index + 1] * this.scale - this.projected[index + 1]) * spread + this.scatterStart[index + 1] * startWeight;
+        const path = i * 4;
+        const delay = scatterDelays[i] * (scattering ? SCATTER_DELAY_RATIO : 1);
+        const remaining = (1 - Math.min(1, Math.max(0, (progress - delay) / (1 - delay)))) ** 3;
+        const weight = scattering ? remaining : 1 - remaining;
+        const restX = this.projected[index];
+        const restY = this.projected[index + 1];
+        const startX = scattering ? this.width / 2 + this.scatterPaths[path] * this.scale : restX;
+        const startY = scattering ? this.height / 2 - this.scatterPaths[path + 1] * this.scale : restY;
+        const targetX = this.width / 2 + this.scatterPaths[path + 2] * this.scale;
+        const targetY = this.height / 2 - this.scatterPaths[path + 3] * this.scale;
+        this.offsets[index] = targetX + (startX - targetX) * weight - restX;
+        this.offsets[index + 1] = targetY + (startY - targetY) * weight - restY;
       }
     }
 
@@ -864,7 +890,7 @@
         this.shapeIndex = (this.shapeIndex + 1) % shapes.length;
         this.formation = 'assembling';
         this.formationTime = 0;
-        this.modelDirty = this.projectedDirty = true;
+        this.updateMatrix();
       } else if (this.formation === 'assembling' && this.formationTime >= ASSEMBLY_TIME) {
         this.formation = 'holding';
         this.formationTime = this.spread = 0;
@@ -900,7 +926,8 @@
       this.auraTime += delta;
       this.angleX = (this.angleX + delta * 0.075) % (Math.PI * 2);
       this.angleY = (this.angleY + delta * 0.13) % (Math.PI * 2);
-      this.updateMatrix();
+      // Keep the burst's original projection while the next shape's angles advance.
+      if (this.formation !== 'scattering') this.updateMatrix();
       this.updateAura();
       let changed = this.advanceFormation(delta);
       this.accumulator += Math.min(delta, 0.05);
