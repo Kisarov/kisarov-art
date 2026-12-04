@@ -547,13 +547,13 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 .page-loader__progress {
   --progress-value: 0;
   --progress-fade-steps: 1;
-  --progress-row-height: 2rem;
+  --progress-row-height: 3.5rem;
   position: absolute;
   inset: 0;
   overflow: hidden;
   color: #fff;
-  font-family: system-ui, sans-serif;
-  font-size: 1.5rem;
+  font-family: 'Onest', system-ui, sans-serif;
+  font-size: 2.75rem;
   letter-spacing: normal;
   font-weight: 600;
   line-height: 1.2;
