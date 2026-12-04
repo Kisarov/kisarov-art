@@ -545,14 +545,48 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 }
 
 .page-loader__progress {
-  position: relative;
+  --progress-value: 0;
+  --progress-fade-steps: 1;
+  --progress-row-height: 2rem;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   color: #fff;
   font-family: system-ui, sans-serif;
-  font-size: 24px;
+  font-size: 1.5rem;
   letter-spacing: normal;
   font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+
+.page-loader__values {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: max(
+    calc(50% - var(--progress-row-height) / 2),
+    calc(100% - (var(--progress-value) + 1) * var(--progress-row-height))
+  );
+  display: grid;
+  justify-items: center;
+}
+
+.page-loader__value {
+  --value: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1ch) 1em;
+  align-items: center;
+  block-size: var(--progress-row-height);
+  text-align: center;
+  opacity: max(0.1, calc(1 - 0.9 * (var(--progress-value) - var(--value)) / var(--progress-fade-steps)));
+}
+
+.page-loader__value:first-child {
+  animation: page-loader-value-in 150ms ease-out both;
+}
+
+@keyframes page-loader-value-in {
+  from { transform: translateY(0.3em); }
 }
 
 .page-loader--revealing {
@@ -592,8 +626,17 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .page-loader__values {
+    inset-block-start: calc(50% - var(--progress-row-height) / 2);
+  }
+
+  .page-loader__value:first-child,
   .page-loader--revealing .page-loader__spiral path {
     animation: none;
+  }
+
+  .page-loader__value:not(:first-child) {
+    display: none;
   }
 }
 
