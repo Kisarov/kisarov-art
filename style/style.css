@@ -176,7 +176,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: 539px;
+  min-height: 500px;
   background: var(--color-case-header-bg);
   border: 1px solid var(--color-border);
   border-radius: 32px;
