@@ -75,8 +75,8 @@
   --color-button-outline-hover: #f4f4f4;
 
   /* Плавающая навигация */
-  --color-nav-bg: #242424;
-  --color-nav-muted: #b5b5b5;
+  --color--bg: #242424;
+  --color--muted: #b5b5b5;
 
   /* Подсветка и бейджи */
   --color-case-glow: #8183ff;
@@ -228,7 +228,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
   max-width: 830px;
   padding: 60px 60px;
 }
