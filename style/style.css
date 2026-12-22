@@ -1318,7 +1318,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   }
 
   .header__image-right {
-    right: 0px;
+    right: -40px;
     width: 52%;
     height: auto;
   }
