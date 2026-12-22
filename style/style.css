@@ -1238,7 +1238,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 }
 
 .card__content .caption {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .card__badges {
@@ -1408,7 +1408,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   }
 
   .card__content .caption {
-    font-size: 17px;
+    font-size: 15px;
   }
 
   .card__title {
@@ -1621,7 +1621,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   }
   
   .card__content .caption {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .card__title {
