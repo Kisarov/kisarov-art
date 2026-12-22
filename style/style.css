@@ -229,7 +229,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 60%;
+  max-width: 812px;
   padding: 60px 60px;
 }
 
