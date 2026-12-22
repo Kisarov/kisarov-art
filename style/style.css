@@ -1310,7 +1310,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   }
 
   .page {
-    padding-block: 60px 240px;
+    padding-block: 100px 240px;
   }
 
   .header__title {
@@ -1369,7 +1369,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   }
 
   .page {
-    padding-block: 40px 180px;
+    padding-block: 80px 180px;
   }
 
   .header {
@@ -1462,7 +1462,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   }
 
   .page {
-    padding-block: 24px 240px;
+    padding-block: 72px 240px;
   }
 
   .container {
@@ -1560,10 +1560,6 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 
   .site-nav .nav-contact {
     padding-inline: 8px;
-  }
-
-  .page {
-    padding-block-start: 16px;
   }
 
   .header__content {
