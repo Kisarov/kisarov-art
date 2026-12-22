@@ -75,8 +75,8 @@
   --color-button-outline-hover: #f4f4f4;
 
   /* Плавающая навигация */
-  --color--bg: #242424;
-  --color--muted: #b5b5b5;
+  --color-nav-bg: #242424;
+  --color-nav-muted: #b5b5b5;
 
   /* Подсветка и бейджи */
   --color-case-glow: #8183ff;
