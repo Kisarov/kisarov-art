@@ -331,7 +331,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 
 .section__text {
   font-size: 18px;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .caption {
@@ -375,8 +375,8 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 
 .section__list {
   padding-left: 24px;
-  font-size: 22px;
-  line-height: 1.6;
+  font-size: 18px;
+  line-height: 1.5;
 }
 
 .section__list li + li {
@@ -1258,7 +1258,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 .card__description {
   font-size: 18px;
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.5;
   color: var(--color-text);
 }
 
