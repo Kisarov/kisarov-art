@@ -976,7 +976,6 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 .marquee-wrap {
   overflow: hidden;
   margin-block: 80px;
-  padding-block: 14px;
   border-block: 1px solid var(--color-border);
   color: var(--color-text-secondary);
   font-family: 'Onest', Arial, Helvetica, sans-serif;
@@ -1006,6 +1005,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   align-items: center;
   gap: 56px;
   padding-inline: 28px;
+  padding-block: 14px;
   white-space: nowrap;
 }
 
