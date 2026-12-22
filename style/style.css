@@ -410,6 +410,18 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
     border-radius 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.site-nav > a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;          /* чтобы не синело */
+}
+
+.site-nav .nav-logo,
+.site-nav .nav-logo span {
+  text-decoration: none;
+}
+
 .site-nav.scrolled {
   --nav-scrolled-inset: 32%;
   top: 16px;
