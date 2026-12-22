@@ -330,8 +330,8 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 }
 
 .section__text {
-  font-size: 22px;
-  line-height: 1.6;
+  font-size: 18px;
+  line-height: 1.4;
 }
 
 .caption {
@@ -1500,7 +1500,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 
   .section__text,
   .section__list {
-    font-size: 20px;
+    font-size: 17px;
   }
 
   .caption {
@@ -1585,7 +1585,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 
   .section__text,
   .section__list {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .section__list {
