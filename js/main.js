@@ -124,7 +124,7 @@
   function initialize() {
     const nav = document.querySelector('.site-nav');
     if (nav) {
-      const updateNav = () => nav.classList.toggle('scrolled', window.scrollY > 60);
+      const updateNav = () => nav.classList.toggle('scrolled', window.scrollY > 30);
       updateNav();
       window.addEventListener('scroll', updateNav, { passive: true });
       window.addEventListener('pageshow', updateNav);
