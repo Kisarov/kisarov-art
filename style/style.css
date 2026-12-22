@@ -269,6 +269,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   font-size: 18px;
   font-weight: 400;
   line-height: 1.5;
+  padding-right: 40px;
 }
 
 .header__author {
