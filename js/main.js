@@ -246,7 +246,7 @@
     if (!heroContent) return;
     const layers = [...heroContent.querySelectorAll('[data-depth]')].map(element => ({
       element,
-      distance: 18 * Number(element.dataset.depth)
+      distance: 28 * Number(element.dataset.depth)
     }));
     if (!layers.length) return;
     const target = { x: 0, y: 0 };
