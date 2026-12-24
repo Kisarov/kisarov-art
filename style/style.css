@@ -1281,24 +1281,26 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   left: 50%;
   bottom: 32px;
   z-index: 100;
+  border-radius: 999px;
+  transform: translateX(-50%);
+}
+
+.back-button:not(.button) {
   display: flex;
   align-items: center;
   justify-content: center;
   height: 48px;
   padding: 0 24px 0 22px;
-  border-radius: 999px;
   background: var(--color-button-bg);
   color: var(--color-button-text);
   font-size: 18px;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
-  transform: translateX(-50%);
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-.back-button:hover, 
-.back-button:active {
+.back-button:not(.button):is(:hover, :active) {
   background: var(--color-button-back-bg-hover);
 }
 
