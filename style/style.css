@@ -6,6 +6,7 @@
   --color-case-header-bg: #f5f6fA;
   --color-border: #e1e2e6;
   --color-divider: #dadada;
+  --color-divider-soft: #ebebeb
 
   /* Текст и ссылки */
   --color-text: #121212;
@@ -59,6 +60,7 @@
   --color-case-header-bg: #1e1e1f;
   --color-border: #2a2b2b;
   --color-divider: #3d3d3d;
+  --color-divider-soft: #222222
 
   /* Текст и ссылки */
   --color-text: #f4f4f4;
@@ -988,7 +990,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 .marquee-wrap {
   overflow: hidden;
   margin-block: 80px;
-  border-block: 1px solid var(--color-border);
+  border-block: 1px solid var(--color-divider-soft);
   color: var(--color-text-secondary);
   font-family: 'Onest', Arial, Helvetica, sans-serif;
   font-size: 12px;
@@ -1117,7 +1119,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 .site-footer {
   margin-block-start: 96px;
   padding-block: 24px;
-  border-block-start: 1px solid var(--color-border);
+  border-block-start: 1px solid var(--color-divider-soft);
   color: var(--color-caption);
   font-size: 0.875rem;
   line-height: 1.5;
