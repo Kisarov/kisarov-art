@@ -162,10 +162,17 @@
 
       if (!button.hasAttribute('aria-label')) button.setAttribute('aria-label', text);
       button.replaceChildren(label);
+      if (button.dataset.buttonIconLeft) {
+        const icon = document.createElement('span');
+        icon.className = 'button__icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.style.maskImage = `url("${button.dataset.buttonIconLeft}")`;
+        button.prepend(icon);
+      }
       if (button.matches('.primary, .secondary')) {
         const ink = document.createElement('span');
         ink.className = 'button__ink';
-        ink.append(label.cloneNode(true));
+        ink.append(...Array.from(button.children, child => child.cloneNode(true)));
         button.append(ink);
       }
     }
