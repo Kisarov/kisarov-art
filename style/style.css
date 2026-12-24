@@ -1478,6 +1478,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 
   .header__content {
     max-width: none;
+    width: 100%;
     padding: 40px 28px 0px;
     gap: 28px;
   }
