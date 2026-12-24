@@ -230,7 +230,7 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 812px;
+  max-width: 56%;
   padding: 60px 60px;
 }
 
@@ -1380,12 +1380,11 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   }
 
   .header__content {
-    max-width: 58%;
     padding: 40px 40px;
   }
 
   .header__title {
-    font-size: 48px;
+    font-size: 46px;
   }
 
   .header__subtitle {
