@@ -922,8 +922,8 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
 }
 
 .button__icon {
-  width: 24px;
-  height: 24px;
+  width: 16px;
+  height: 16px;
   flex: none;
   background-color: currentColor;
   mask: center / contain no-repeat;
