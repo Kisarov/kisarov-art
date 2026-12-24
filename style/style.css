@@ -916,6 +916,19 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   line-height: 1.4;
 }
 
+.button[data-button-icon-left],
+.button[data-button-icon-left] > .button__ink {
+  column-gap: 4px;
+}
+
+.button__icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  background-color: currentColor;
+  mask: center / contain no-repeat;
+}
+
 .button__word {
   display: inline-flex;
   vertical-align: top;
