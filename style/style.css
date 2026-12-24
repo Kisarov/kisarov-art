@@ -1072,12 +1072,6 @@ h1, h2, h3, h4, h5, h6, [role="heading"] {
   to { transform: translateX(-50%); }
 }
 
-@media (hover: hover) {
-  .marquee-wrap:hover .marquee-track {
-    animation-play-state: paused;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
     width: auto;
